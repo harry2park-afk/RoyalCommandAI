@@ -85,7 +85,7 @@ test('partial availability keeps selected panels; unavailable AI stays disabled'
   expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Ask ChatGPT"]')!.disabled).toBe(false);
   expect(host.querySelector<HTMLTextAreaElement>('[aria-label="Ask Claude"]')!.disabled).toBe(true);
 });
-test.each([['subset', ['openai', 'google'], 3], ['empty', [], 1]] as const)('restores saved %s before revealing layout without forcing default AI selection', async (_name, selection, count) => {
+test.each([['subset', ['openai', 'google'], 4], ['empty', [], 3]] as const)('restores saved %s while showing pinned cards without selecting them for group Send', async (_name, selection, count) => {
   const run = await mount([...selection]);
   expect(snapshot().count).toBe(count);
   expect(run.paints.filter(x => !x.hidden).every(x => x.count === count)).toBe(true);
@@ -102,8 +102,29 @@ test('reused component entering RCA hides previous room selection until RCA sele
   const paints: ReturnType<typeof snapshot>[] = [];
   await act(async () => root!.render(createElement(Profiler, { id: 'entry', onRender: () => paints.push(snapshot()) }, createElement(IndependentAIRooms, { roomId: 'rca' }))));
   expect(paints[0].hidden).toBe(true);
-  expect(paints.filter(x => !x.hidden).every(x => x.names.join(',') === 'Gemini')).toBe(true);
-  expect(snapshot().count).toBe(2);
+  expect(paints.filter(x => !x.hidden).every(x => x.names.join(',') === 'Claude,Gemini')).toBe(true);
+  expect(snapshot().count).toBe(3);
+});
+test('Gemini and Claude return without selecting new recipients and answer view has a visible return button', async () => {
+  const run = await mount(['openai', 'codex']);
+  expect(snapshot().names).toEqual(['ChatGPT', 'Claude', 'Gemini', 'Codex']);
+  await act(async () => run.resolve({ ok: true, json: async () => ({ connectors: ids.map(id => ({ id, available: true, configured: true })) }) }));
+  const providerCards = () => [...host.querySelectorAll<HTMLElement>('[data-rc-multi-ai-card]')].filter(x => x.style.display !== 'none');
+  const card = (name: string) => providerCards().find(x => x.querySelector('h3')?.textContent === name)!;
+  const mainOpen = (name: string) => [...card(name).querySelectorAll<HTMLButtonElement>('[data-rc-provider-header] button')];
+  for (const name of snapshot().names) expect(mainOpen(name).map(button => button.textContent)).toEqual(['Open']);
+  expect(card('Gemini').dataset.rcMultiAiActive).toBe('false');
+  expect(card('Claude').dataset.rcMultiAiActive).toBe('false');
+  await act(async () => mainOpen('ChatGPT')[0].click());
+  expect(host.textContent).toContain('Saved answer');
+  const back = [...host.querySelectorAll('button')].find(x => x.textContent === 'Back to AI cards')!;
+  expect(back).toBeTruthy();
+  await act(async () => back.click());
+  expect(snapshot().names).toEqual(['ChatGPT', 'Claude', 'Gemini', 'Codex']);
+  expect(card('ChatGPT').textContent).toContain('Saved answer');
+  expect(localStorage.getItem(selectedKey)).toBe('["openai","codex"]');
+  expect(localStorage.getItem(historyKey)).toBe(JSON.stringify(run.history));
+  expect(run.calls.every(x => !x.includes('/independent'))).toBe(true);
 });
 test('HTTP provider failure keeps selected layout without enabling a provider', async () => {
   const run = await mount();
