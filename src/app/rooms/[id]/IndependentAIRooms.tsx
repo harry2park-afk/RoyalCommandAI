@@ -1299,9 +1299,8 @@ export default function IndependentAIRooms({ roomId: roomIdProp }: { roomId?: st
                 const room = rooms[provider.id];
                 const available = connected.has(provider.id);
                 const active = selected.includes(provider.id) && available;
-                // Keep requested RCA cards visible without adding them to group Send.
-                const pinned = provider.id === "google" || provider.id === "anthropic";
-                const visible = roomId === "rca" ? pinned || selected.includes(provider.id) : active;
+                // Show the original RCA lineup independently of saved group Send recipients.
+                const visible = roomId === "rca" ? DEFAULT_SELECTED_PROVIDERS.includes(provider.id) || selected.includes(provider.id) : active;
                 const latestQuestionIndex = room.history.map((item) => item.role).lastIndexOf("user");
                 const latestQuestion = latestQuestionIndex >= 0 ? room.history[latestQuestionIndex] : undefined;
                 const latestAnswer = latestQuestionIndex >= 0 ? room.history.slice(latestQuestionIndex + 1).find((item) => item.role === "assistant") : undefined;
