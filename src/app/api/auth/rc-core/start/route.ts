@@ -1,0 +1,15 @@
+import { NextRequest, NextResponse } from "next/server";
+import { RC_COOKIE, RC_HEADERS, rcEnabled, rcStart } from "@/lib/rc-core-sso";
+
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+export async function GET(request: NextRequest) {
+  const lang = request.nextUrl.searchParams.get("lang");
+  if (!rcEnabled(request.nextUrl.origin, process.env.VERCEL_ENV, process.env.NEXT_PUBLIC_SUPABASE_URL)) {
+    return new NextResponse("Joint AI Room connection unavailable.", { status: 503, headers: RC_HEADERS });
+  }
+  const start = rcStart(lang);
+  const response = NextResponse.redirect(start.url, { status: 303, headers: RC_HEADERS });
+  response.cookies.set(RC_COOKIE, start.cookie, { httpOnly: true, secure: true, sameSite: "lax", path: "/", maxAge: 300 });
+  return response;
+}
