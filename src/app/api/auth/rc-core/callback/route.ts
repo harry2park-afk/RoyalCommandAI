@@ -13,7 +13,7 @@ export async function GET(request: NextRequest) {
   };
   const grant = rcCallback(request.nextUrl, request.cookies.get(RC_COOKIE)?.value);
   const fail = (status: number) => clear(new NextResponse(
-    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Joint AI Room</title><p>Joint AI Room connection could not be verified.</p><a href="' + rcOffice(grant?.language).href + '">Back to office</a>',
+    '<!doctype html><html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Joint AI Room</title><p>Joint AI Room connection could not be verified.</p><a href="' + rcOffice(grant?.language, grant?.officeSource).href + '">Back to office</a>',
     { status, headers: { ...RC_HEADERS, "Content-Type": "text/html; charset=utf-8" } }
   ));
   if (!rcEnabled(request.nextUrl.origin, process.env.VERCEL_ENV, process.env.NEXT_PUBLIC_SUPABASE_URL)) return fail(503);
@@ -52,6 +52,8 @@ export async function GET(request: NextRequest) {
     }
     const room = new URL("/rooms/rca", RC_PREVIEW);
     room.searchParams.set("lang", grant.language);
+    room.searchParams.set("rcOffice", grant.officeSource);
+    room.searchParams.set("rcLinked", "1");
     const response = clear(NextResponse.redirect(room, {status:303, headers:RC_HEADERS}));
     for (const c of outgoing.values()) response.cookies.set(c.name,c.value,{...c.options,secure:true,sameSite:"lax",path:"/"});
     return response;
