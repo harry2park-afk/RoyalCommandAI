@@ -1,0 +1,3 @@
+# RC development parts warehouse: retired Royal Gate
+
+Inactive reference source only. The `.tsx.txt` file is outside application source and public assets, is not imported, compiled, registered, or served as a page, and is not a customer feature. Do not reactivate without the owner's express approval and security review. Original route: `src/app/login/page.tsx`, baseline `0b127c74731472986d799ffc2fd7b1c024fb1834`. Retired at owner's request. Ordinary account authentication is retained separately; Joint AI Room uses existing RC session.
